@@ -1,0 +1,21 @@
+modelling/asynchronous-handling/asynchronous-message-handlers.md
+  s_56a584f6690262::t_d5cf858cf3256a 235
+enterprise.md
+  s_56a584f6690262::t_367a48525871b5 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "54f7a6671a2c37996fff90c39a11ac5284f2f57f",
+  "prompts": {},
+  "sessions": {
+    "s_56a584f6690262": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ac6e1014-e2b7-4bc4-ba5a-ac53071b4c59",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Dariusz Gafka <dgafka.mail@gmail.com>"
+    }
+  }
+}
