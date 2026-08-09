@@ -29,7 +29,7 @@ From application perspective all we need to do, is to provide channel implementa
 Ecotone will take care of whole publishing and consuming part.&#x20;
 {% endhint %}
 
-### Asynchronous Publishing
+### High Throughput Publishing (Enterprise)
 
 Messages published within the same execution scope can be pipelined to the Broker with deferred delivery reports, multiplying publishing throughput:
 
@@ -41,6 +41,8 @@ public function orderChannel()
         ->withHighThroughputPublishing();
 }
 ```
+
+Both mechanisms can be tuned individually with `batchPublishing`, `nonBlockingConfirmation` and `confirmationTimeoutInMilliseconds`.
 
 Read more in [Non-blocking Batched Delivery](../../modelling/asynchronous-handling/non-blocking-batched-delivery.md).
 

@@ -47,7 +47,7 @@ DbalBackedMessageChannelBuilder::create("orders")
     ->withDefaultTimeToLive(1000) // limit TTL of messages
 ```
 
-### Asynchronous Publishing (Enterprise)
+### High Throughput Publishing (Enterprise)
 
 Messages published within the same execution scope can be combined into single multi-row inserts, multiplying publishing throughput:
 
@@ -55,6 +55,8 @@ Messages published within the same execution scope can be combined into single m
 DbalBackedMessageChannelBuilder::create("orders")
     ->withHighThroughputPublishing()
 ```
+
+The database batches, yet cannot confirm a write after the fact - the insert blocks until the database acknowledges it. The method therefore takes no arguments.
 
 Read more in [Non-blocking Batched Delivery](../modelling/asynchronous-handling/non-blocking-batched-delivery.md).
 

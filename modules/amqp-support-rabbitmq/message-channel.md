@@ -39,7 +39,7 @@ AmqpBackedMessageChannelBuilder::create("orders")
     ->withFinalFailureStrategy(FinalFailureStrategy:RESEND) // final failure strategy
 ```
 
-### Asynchronous Publishing (Enterprise)
+### High Throughput Publishing (Enterprise)
 
 Messages published within the same execution scope can be batched into single broker writes with deferred publisher confirms, multiplying publishing throughput:
 
@@ -47,6 +47,14 @@ Messages published within the same execution scope can be batched into single br
 AmqpBackedMessageChannelBuilder::create("orders")
     ->withHighThroughputPublishing()
 ```
+
+Both mechanisms can be tuned individually with `batchPublishing`, `nonBlockingConfirmation` and `confirmationTimeoutInMilliseconds`. Non-blocking confirmation requires publisher confirms, which are enabled by default.
+
+{% hint style="warning" %}
+**Batching writes requires the AmqpLib connection factory** (`Enqueue\AmqpLib\AmqpConnectionFactory`). Only that driver can hand RabbitMQ a whole set of messages as a single network write. With the AmqpExt connection factory each message is still written individually, so `batchPublishing` gives you no write-level gain — `nonBlockingConfirmation` still works on both drivers, and remains the larger win on high-latency connections. See [Connection Factory Setup](message-channel.md#connection-factory-setup).
+{% endhint %}
+
+Messages carrying a delivery delay are always published individually, as each one is routed through its own delay mechanism.
 
 Read more in [Non-blocking Batched Delivery](../../modelling/asynchronous-handling/non-blocking-batched-delivery.md).
 

@@ -54,14 +54,28 @@ public function whenOrderWasPlaced(OrderWasPlaced $event, MessagePublisher $publ
 }
 ```
 
-## Asynchronous Publishing (Enterprise)
+## High Throughput Publishing (Enterprise)
 
-When the Publisher is configured with `withAsyncPublishing()`, it additionally exposes `asyncPublish`, which fires the message without blocking on Broker confirmation and returns a `Future`:
+When the Publisher is configured with `withHighThroughputPublishing()`, messages published within the same scope are batched into single Broker writes:
 
 ```php
-$future = $publisher->asyncPublish($orderData);
+#[ServiceContext]
+public function messagePublisher()
+{
+    return AmqpMessagePublisherConfiguration::create()
+                ->withDefaultRoutingKey("orders")
+                ->withHighThroughputPublishing();
+}
+```
+
+On Brokers that can confirm a delivery after the fact - RabbitMQ, Kafka and SQS - the Publisher additionally exposes `publishDeferred`, which fires the message without blocking on Broker confirmation and returns a `Future`:
+
+```php
+$future = $publisher->publishDeferred($orderData);
 
 $future->resolve(); // awaits delivery confirmation
 ```
 
-Combined with `BatchMessage`, it allows publishing thousands of messages in single batched Broker operations. Read more in [Non-blocking Batched Delivery](../asynchronous-handling/non-blocking-batched-delivery.md).
+DBAL and Redis Publishers batch, yet cannot defer confirmation, as their write blocks until the store confirms it. Publish batches there with `convertAndSend`.
+
+Combined with `BatchMessage`, this allows publishing thousands of messages in single batched Broker operations. Read more in [Non-blocking Batched Delivery](../asynchronous-handling/non-blocking-batched-delivery.md).

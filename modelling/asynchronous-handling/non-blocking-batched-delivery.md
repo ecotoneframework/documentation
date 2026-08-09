@@ -23,17 +23,34 @@ Non-blocking Batched Delivery is available as part of **Ecotone Enterprise.**
 
 With synchronous publishing, every message follows the pattern: send, wait for Broker confirmation, send the next one. The waiting dominates - the Broker is mostly idle while your application blocks on network latency.
 
-With Asynchronous Publishing enabled, Ecotone:
+High Throughput Publishing attacks this with two independent mechanisms:
 
-1. **Batches** - messages published within the same execution scope are combined and written to the Broker together (a single multi-row insert for DBAL, a batched publish for RabbitMQ, one batch request per 10 messages for SQS, a single script execution for Redis, pipelined delivery for Kafka)
-2. **Defers confirmation** - instead of blocking per message, delivery confirmations are collected in the background and awaited once
-3. **Awaits before commit** - all outstanding confirmations are resolved before your transaction commits, so a successful Command execution means every published message is confirmed by the Broker
+1. **Batch publishing** - messages published within the same execution scope are combined and written to the Broker together (a single multi-row insert for DBAL, a batched publish for RabbitMQ, one batch request per 10 messages for SQS, a single script execution for Redis, producer lingering for Kafka)
+2. **Non-blocking confirmation** - instead of blocking per message, the message is handed to the Broker and its delivery confirmation is collected later
 
-This applies to all Broker providers: **RabbitMQ (AMQP), Kafka, Amazon SQS, Redis and Database Channels (DBAL)**.
+Confirmations are then **awaited before commit** - all outstanding deliveries are resolved before your transaction commits, so a successful Command execution means every published message is confirmed by the Broker.
 
-## Enabling Asynchronous Publishing
+### What each provider offers
 
-Asynchronous Publishing is enabled on the Message Channel or Message Publisher level:
+Batching is available everywhere. Non-blocking confirmation requires a transport that can hand off a write and learn its outcome later, which not every store can do:
+
+| Provider | Batch publishing | Non-blocking confirmation |
+| --- | --- | --- |
+| RabbitMQ (AMQP) | single batched write - **AmqpLib driver only**, see below | Yes - confirms awaited at scope end |
+| Kafka | producer lingering | Yes - delivery reports awaited at scope end |
+| Amazon SQS | batch send requests | Yes - responses awaited at scope end |
+| Database (DBAL) | multi-row insert | No - the insert blocks until the database confirms it |
+| Redis | single scripted round trip | No - the round trip blocks until Redis confirms it |
+
+DBAL and Redis therefore accept no parameters: batching is the whole of what they can offer, and their configuration says so.
+
+{% hint style="warning" %}
+**RabbitMQ batches writes only on the AmqpLib connection factory** (`Enqueue\AmqpLib\AmqpConnectionFactory`). With the AmqpExt factory each message is written individually, so only `nonBlockingConfirmation` contributes. Both drivers support non-blocking confirmation.
+{% endhint %}
+
+## Enabling High Throughput Publishing
+
+Not calling the method leaves publishing unchanged. Calling it enables every mechanism the provider supports:
 
 ```php
 #[ServiceContext]
@@ -52,11 +69,22 @@ public function messagePublisher()
 {
     return AmqpMessagePublisherConfiguration::create()
                 ->withDefaultRoutingKey("orders")
-                ->withAsyncPublishing();
+                ->withHighThroughputPublishing();
 }
 ```
 
-The same `withHighThroughputPublishing()` method is available on `KafkaMessageChannelBuilder`, `SqsBackedMessageChannelBuilder`, `RedisBackedMessageChannelBuilder` and `DbalBackedMessageChannelBuilder`; Message Publisher configurations use `withAsyncPublishing()`.
+Each mechanism can be turned off by name, and the confirmation timeout tuned:
+
+```php
+AmqpBackedMessageChannelBuilder::create("orders")
+    ->withHighThroughputPublishing(
+        batchPublishing: true,
+        nonBlockingConfirmation: false, // batch the writes, but confirm inline
+        confirmationTimeoutInMilliseconds: 5000,
+    );
+```
+
+The same method is available on `KafkaMessageChannelBuilder`, `SqsBackedMessageChannelBuilder`, `RedisBackedMessageChannelBuilder` and `DbalBackedMessageChannelBuilder`, and on every Message Publisher configuration. On DBAL and Redis it takes no arguments.
 
 ## Publishing from Business Code
 
@@ -77,10 +105,10 @@ All three Events are written to the Broker in a single batched operation, and th
 
 ## Publishing with Futures
 
-For explicit control, `MessagePublisher` exposes `asyncPublish`, which fires the message and returns a `Future`:
+For explicit control, `MessagePublisher` exposes `publishDeferred`, which fires the message and returns a `Future`:
 
 ```php
-$future = $messagePublisher->asyncPublish($orderData); // 1
+$future = $messagePublisher->publishDeferred($orderData); // 1
 
 // do other work while the Broker processes the delivery
 
@@ -95,7 +123,7 @@ This enables pipelining: fire many publishes, let the Broker work on all of them
 ```php
 $futures = [];
 foreach ($chunkedOrders as $batch) {
-    $futures[] = $messagePublisher->asyncPublish($batch);
+    $futures[] = $messagePublisher->publishDeferred($batch);
 }
 
 foreach ($futures as $future) {
@@ -107,29 +135,43 @@ foreach ($futures as $future) {
 You never risk losing a message by forgetting to resolve a Future. Ecotone awaits all unresolved deliveries before the surrounding transaction commits, and flushes any remaining ones on application shutdown.
 {% endhint %}
 
+{% hint style="warning" %}
+`publishDeferred` requires non-blocking confirmation, so it is not available on DBAL and Redis Publishers - there is nothing to defer, as the write blocks until the store confirms it. Publish batches there with `convertAndSend`, shown below.
+{% endhint %}
+
 ## Batch Messages
 
 To publish a set of messages as one explicit unit, use `BatchMessage`:
 
 ```php
-$messagePublisher->asyncPublish(
+$messagePublisher->convertAndSend(
     BatchMessage::constructEmpty()
         ->append($firstOrder)
         ->append($secondOrder, ['priority' => '5']) // 1
         ->append($reminder, [MessageHeaders::DELIVERY_DELAY => 60000]) // 2
         ->append($liveUpdate, [MessageHeaders::TIME_TO_LIVE => 5000]) // 3
-)->resolve();
+);
 ```
 
 1. Each entry carries its own headers
 2. Entries can be individually delayed
 3. Entries can individually expire
 
-The whole batch is delivered to the Broker in a single operation, yet each entry keeps its own metadata, delay and time to live.
+The whole batch is delivered to the Broker in a single operation, yet each entry keeps its own metadata, delay and time to live. Sending a `BatchMessage` requires batch publishing to be enabled - otherwise Ecotone fails at configuration time telling you so.
+
+On providers that support non-blocking confirmation, a batch can be published as a Future instead, so the whole set is confirmed later:
+
+```php
+$messagePublisher->publishDeferred(
+    BatchMessage::constructEmpty()
+        ->append($firstOrder)
+        ->append($secondOrder)
+)->resolve();
+```
 
 ## Delivery Guarantees
 
-Speed without safety would be no gain at all. Asynchronous Publishing keeps the full set of Ecotone's delivery guarantees:
+Speed without safety would be no gain at all. High Throughput Publishing keeps the full set of Ecotone's delivery guarantees:
 
 * **Confirmed before commit** - all pending deliveries are awaited before the transaction commits. A Command that finished successfully means every published message is safely stored in the Broker
 * **Per-message failure attribution** - when part of a batch fails, Ecotone knows exactly which messages failed. Retries redeliver only the failed ones - already delivered messages are never duplicated
@@ -140,9 +182,9 @@ For the details of send-path resiliency, see [Resilient Sending](../recovering-t
 
 ## The Throughput Multiplier
 
-Publishing 1000 messages to a Broker, single synchronous sends vs batched Asynchronous Publishing, measured with Ecotone's benchmark suite on a local Docker setup:
+Publishing 1000 messages to a Broker, single synchronous sends vs High Throughput Publishing, measured with Ecotone's benchmark suite on a local Docker setup:
 
-| Provider | 1000 synchronous sends | Batched Asynchronous Publishing | Multiplier |
+| Provider | 1000 synchronous sends | High Throughput Publishing | Multiplier |
 | --- | --- | --- | --- |
 | Kafka | 292 ms | 22 ms | **~13x** |
 | Amazon SQS | 1776 ms | 165 ms | **~10x** |

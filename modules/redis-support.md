@@ -86,7 +86,7 @@ RedisBackedMessageChannelBuilder::create("orders")
     ->withDefaultTimeToLive(1000) // limit TTL of messages
 ```
 
-### Asynchronous Publishing (Enterprise)
+### High Throughput Publishing (Enterprise)
 
 Messages published within the same execution scope can be combined into single atomic Redis writes, multiplying publishing throughput:
 
@@ -94,6 +94,8 @@ Messages published within the same execution scope can be combined into single a
 RedisBackedMessageChannelBuilder::create("orders")
     ->withHighThroughputPublishing()
 ```
+
+Redis batches, yet cannot confirm a write after the fact - the round trip blocks until Redis acknowledges it. The method therefore takes no arguments.
 
 Read more in [Non-blocking Batched Delivery](../modelling/asynchronous-handling/non-blocking-batched-delivery.md).
 

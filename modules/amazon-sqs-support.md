@@ -86,7 +86,7 @@ SqsBackedMessageChannelBuilder::create("orders")
     ->withDefaultTimeToLive(1000) // limit TTL of messages
 ```
 
-### Asynchronous Publishing (Enterprise)
+### High Throughput Publishing (Enterprise)
 
 Messages published within the same execution scope can be combined into SQS batch requests with overlapping in-flight deliveries, multiplying publishing throughput:
 
@@ -94,6 +94,8 @@ Messages published within the same execution scope can be combined into SQS batc
 SqsBackedMessageChannelBuilder::create("orders")
     ->withHighThroughputPublishing()
 ```
+
+Both mechanisms can be tuned individually with `batchPublishing`, `nonBlockingConfirmation` and `confirmationTimeoutInMilliseconds`.
 
 Read more in [Non-blocking Batched Delivery](../modelling/asynchronous-handling/non-blocking-batched-delivery.md).
 
