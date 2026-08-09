@@ -232,7 +232,7 @@ If you want to [intercept](../extending-messaging-middlewares/interceptors/) all
 ### Asynchronous Execution Attributes (Enterprise)
 
 {% hint style="success" %}
-This is Enterprise feature. To use it, **email us at** "**support@simplycodedsoftware.com**" **to receive trial key**. **Production license keys** are available at [https://ecotone.tech](https://ecotone.tech/pricing).
+This is Enterprise feature. To use it, [**get a trial key**](https://ecotone.tech/pricing#trial). **Production license keys** are available at [https://ecotone.tech](https://ecotone.tech/pricing).
 {% endhint %}
 
 When database transactions are globally enabled for a message channel, all async handlers on that channel are wrapped in a transaction. However, some handlers may not need a transaction — for example, a handler that only calls a 3rd party API, sends an email, or triggers a webhook. Wrapping such handlers in an unnecessary database transaction wastes resources and holds connections open longer than needed.

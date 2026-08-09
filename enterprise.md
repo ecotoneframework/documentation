@@ -49,7 +49,7 @@ Behind Ecotone stands SimplyCodedSoftware and its open-source contributors. Ever
 {% hint style="success" %}
 Each Enterprise feature is marked with hint on the documentation page. Enterprise features can only be run with licence key.\
 \
-To evaluate Enterprise features, **email us at** "**support@simplycodedsoftware.com**" **to receive trial key**. **Production license keys** are available at [https://ecotone.tech](https://ecotone.tech/pricing).
+To evaluate Enterprise features, [**get a trial key**](https://ecotone.tech/pricing#trial). **Production license keys** are available at [https://ecotone.tech](https://ecotone.tech/pricing).
 {% endhint %}
 
 ## Signs You're Ready for Enterprise
