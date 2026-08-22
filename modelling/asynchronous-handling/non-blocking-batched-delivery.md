@@ -36,7 +36,7 @@ Batching is available everywhere. Non-blocking confirmation requires a transport
 
 | Provider | Batch publishing | Non-blocking confirmation |
 | --- | --- | --- |
-| RabbitMQ (AMQP) | single batched write - **AmqpLib driver only**, see below | Yes - confirms awaited at scope end |
+| RabbitMQ (AMQP) | one publisher-confirms round trip per batch; a single socket write on the **AmqpLib driver**, see below | Yes - confirms awaited at scope end |
 | Kafka | producer lingering | Yes - delivery reports awaited at scope end |
 | Amazon SQS | batch send requests | Yes - responses awaited at scope end |
 | Database (DBAL) | multi-row insert | No - the insert blocks until the database confirms it |
@@ -45,7 +45,7 @@ Batching is available everywhere. Non-blocking confirmation requires a transport
 DBAL and Redis therefore accept no parameters: batching is the whole of what they can offer, and their configuration says so.
 
 {% hint style="warning" %}
-**RabbitMQ batches writes only on the AmqpLib connection factory** (`Enqueue\AmqpLib\AmqpConnectionFactory`). With the AmqpExt factory each message is written individually, so only `nonBlockingConfirmation` contributes. Both drivers support non-blocking confirmation.
+**RabbitMQ writes an AMQP batch to the socket in a single go only on the AmqpLib connection factory** (`Enqueue\AmqpLib\AmqpConnectionFactory`). With the AmqpExt factory each message is written individually, yet batch publishing still contributes substantially: the whole set travels through the messaging pipeline as one message, and the publisher confirms are coalesced into a single wait. Non-blocking confirmation works on both drivers. AmqpExt remains the faster driver in absolute terms on every scenario, as its C extension encodes the protocol far cheaper than a pure PHP implementation.
 {% endhint %}
 
 ## Enabling High Throughput Publishing
@@ -182,15 +182,15 @@ For the details of send-path resiliency, see [Resilient Sending](../recovering-t
 
 ## The Throughput Multiplier
 
-Publishing 1000 messages to a Broker, single synchronous sends vs High Throughput Publishing, measured with Ecotone's benchmark suite on a local Docker setup:
+Publishing 10,000 messages to a Broker from a single PHP process, single synchronous sends vs High Throughput Publishing, measured on a local Docker setup (CLI opcache and JIT enabled; RabbitMQ on the AmqpExt driver):
 
-| Provider | 1000 synchronous sends | High Throughput Publishing | Multiplier |
+| Provider | 10,000 synchronous sends | High Throughput Publishing | Multiplier |
 | --- | --- | --- | --- |
-| Kafka | 292 ms | 22 ms | **~13x** |
-| Amazon SQS | 1776 ms | 165 ms | **~10x** |
-| Database (DBAL) | 435 ms | 48 ms | **~9x** |
-| RabbitMQ (AMQP) | 240 ms | 35 ms | **~7x** |
-| Redis | 77 ms | 24 ms | **~3x** |
+| Kafka | 1,105 ms | 64 ms - 157,266 msg/sec | **17.4x** |
+| Amazon SQS | 15,152 ms | 1,325 ms - 7,549 msg/sec | **11.4x** |
+| RabbitMQ (AMQP) | 727 ms | 149 ms - 67,143 msg/sec | **4.9x** |
+| Redis | 311 ms | 86 ms - 115,638 msg/sec | **3.6x** |
+| Database (DBAL) | 609 ms | 186 ms - 53,711 msg/sec | **3.3x** |
 
 These numbers come from a local network setup, where round trips are cheapest. In production, where the Broker sits behind real network latency, every eliminated round trip is worth more - the multiplier grows with the distance to your Broker and with the volume published per scope.
 

@@ -24,6 +24,40 @@ public function handle(string $payload, array $metadata): void
 
 Then we run it as any other [asynchronous consumer](../../modelling/asynchronous-handling/), using **orderConsumer** name.
 
+### Dynamic Topics
+
+Besides literal topic names, **topics** also accepts an expression string, resolved once the first time the consumer subscribes. This lets the topic list come from a referenced service or a configuration variable instead of being fixed at deploy time, which is useful for multi-tenant setups where topics get added without a redeploy.
+
+```php
+#[KafkaConsumer(
+    endpointId: 'orderConsumers', 
+    topics: "reference('tenantTopics')->getOrderTopics()"
+)]
+public function handle(string $payload, array $metadata): void
+{
+    // do something
+}
+```
+
+Topics can also be resolved from a configuration variable using **parameter**:
+
+```php
+#[KafkaConsumer(
+    endpointId: 'orderConsumers', 
+    topics: "parameter('app.multi_tenancy.kafka.orders.topics')"
+)]
+public function handle(string $payload, array $metadata): void
+{
+    // do something
+}
+```
+
+{% hint style="info" %}
+A **topics** entry is treated as an expression whenever it contains `(`; anything else is used as a literal topic name, exactly as before. Expressions can be mixed with literal topic names in the same array, and results still go through topic reference-name mapping. There is no Message available yet when topics are resolved, so **payload** and **headers** cannot be used here — only **reference** and **parameter**.
+{% endhint %}
+
+Read more about **reference** and **parameter** expressions in [related section](../../messaging/conversion/method-invocation.md#expression).
+
 ### Providing group id
 
 By default Consumer Group id will be same as endpoint id, however we can provide customized name if needed:
