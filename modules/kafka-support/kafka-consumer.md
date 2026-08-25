@@ -31,7 +31,7 @@ Besides literal topic names, **topics** also accepts an expression string, resol
 ```php
 #[KafkaConsumer(
     endpointId: 'orderConsumers', 
-    topics: "reference('tenantTopics')->getOrderTopics()"
+    topics: "reference('tenantTopics').getOrderTopics()"
 )]
 public function handle(string $payload, array $metadata): void
 {
