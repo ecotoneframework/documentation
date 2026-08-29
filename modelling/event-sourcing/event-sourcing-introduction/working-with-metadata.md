@@ -18,7 +18,7 @@ What we actually **store in the Event Stream is Message**, so Payload and Metada
 
 <figure><img src="../../../.gitbook/assets/event_stream_2.png" alt=""><figcaption><p>Example Event Stream containing of two Events for same Aggregate Instance</p></figcaption></figure>
 
-Ecotone Framework use the Metadata for Framework related details, which can be used for identifying messages, correlating, and targeting (which Aggregate it's related too).\
+Ecotone use the Metadata for its own related details, which can be used for identifying messages, correlating, and targeting (which Aggregate it's related too).\
 However we can also use the Metadata for additional information in our Application too.
 
 ## Metadata Propagation

@@ -4,7 +4,7 @@ description: AI integration with Ecotone — MCP Server, Agent Skills, and llms.
 
 # AI Integration
 
-Ecotone provides multiple ways for AI assistants and code editors to access up-to-date documentation. This ensures AI tools give accurate, current answers about Ecotone Framework.
+Ecotone provides multiple ways for AI assistants and code editors to access up-to-date documentation. This ensures AI tools give accurate, current answers about Ecotone.
 
 ## Ecotone Skills
 

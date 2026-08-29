@@ -1,5 +1,5 @@
 ---
-description: Contributing to Ecotone framework development
+description: Contributing to Ecotone development
 ---
 
 # Contributing to Ecotone

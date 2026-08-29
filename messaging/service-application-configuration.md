@@ -1,5 +1,5 @@
 ---
-description: Ecotone Framework customization
+description: Ecotone customization
 ---
 
 # Service (Application) Configuration

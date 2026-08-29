@@ -4,7 +4,7 @@ description: Ecotone Lite for standalone PHP applications without Laravel or Sym
 
 # Ecotone Lite
 
-Ecotone Lite is standalone solution for running Ecotone Framework. You may combine it with your internal company framework, use it alone or combine it with any other framework (e.g. Laminas, CodeIgniter, Magento).\
+Ecotone Lite is standalone solution for running Ecotone. You may combine it with your internal company framework, use it alone or combine it with any other framework (e.g. Laminas, CodeIgniter, Magento).\
 Ecotone Lite is also a [great way to run your tests](../../modelling/testing-support/testing-messaging.md).
 
 ## Installation
